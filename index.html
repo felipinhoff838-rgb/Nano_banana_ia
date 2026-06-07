@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍌 Nano Banana AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --banana:#FFE135; --banana-dark:#C49A10;
+  --bg:#0C0C0C; --bg2:#111111; --bg3:#181818; --bg4:#1E1E1E;
+  --text:#EEECE8; --muted:#666; --green:#8FE060;
+  --sidebar:240px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── SETUP ── */
+#setup{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;}
+.setup-box{background:var(--bg2);border:1px solid #222;border-radius:16px;padding:32px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:20px;}
+.setup-logo{font-size:48px;text-align:center;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 0 16px rgba(255,225,53,.4));}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+.setup-title{font-size:20px;font-weight:800;color:var(--banana);text-align:center;}
+.setup-sub{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;}
+.setup-label{font-size:11px;font-weight:700;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:5px;}
+.setup-input-row{display:flex;gap:6px;}
+.setup-input{flex:1;background:var(--bg3);border:1px solid #252525;border-radius:9px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;padding:10px 12px;outline:none;transition:border-color .2s;}
+.setup-input:focus{border-color:var(--banana-dark);}
+.setup-input::placeholder{color:#333;}
+.eye-btn{background:var(--bg3);border:1px solid #252525;border-radius:9px;padding:0 12px;cursor:pointer;font-size:14px;}
+.setup-hint{font-size:10px;color:#333;font-family:'Space Mono',monospace;line-height:1.5;}
+.setup-hint a{color:var(--banana-dark);}
+.start-btn{background:var(--banana);color:#000;font-weight:800;font-family:'Syne',sans-serif;font-size:14px;border:none;border-radius:10px;padding:12px;cursor:pointer;width:100%;transition:all .2s;}
+.start-btn:hover{background:#FFD000;}
+.setup-err{font-size:11px;color:#ff5c5c;font-family:'Space Mono',monospace;min-height:14px;text-align:center;}
+.model-toggle{display:flex;gap:6px;}
+.mtog{flex:1;padding:8px;border-radius:8px;border:1px solid #222;color:var(--muted);font-size:11px;font-family:'Space Mono',monospace;cursor:pointer;text-align:center;transition:all .2s;background:none;}
+.mtog:hover{border-color:#444;color:var(--text);}
+.mtog.active{color:var(--banana);border-color:var(--banana-dark);background:#1a1400;}
+
+/* ── LAYOUT PRINCIPAL ── */
+#appShell{flex:1;display:flex;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:var(--sidebar);flex-shrink:0;
+  background:var(--bg2);border-right:1px solid #1a1a1a;
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:transform .25s ease, width .25s ease;
+}
+#sidebar.closed{width:0;overflow:hidden;}
+
+.sb-header{padding:14px 16px 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #1a1a1a;flex-shrink:0;}
+.sb-logo-row{display:flex;align-items:center;gap:8px;}
+.sb-logo{font-size:20px;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,225,53,.4));}
+.sb-title{font-size:14px;font-weight:800;color:var(--banana);}
+.new-chat-btn{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg3);border:1px solid #252525;border-radius:9px;
+  padding:9px 12px;cursor:pointer;color:var(--text);font-size:12px;
+  font-family:'Syne',sans-serif;font-weight:600;transition:all .2s;width:100%;
+}
+.new-chat-btn:hover{border-color:var(--banana-dark);color:var(--banana);}
+
+.sb-section{padding:10px 16px 4px;font-size:9px;font-weight:700;color:#2a2a2a;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;}
+
+.sb-chats{flex:1;overflow-y:auto;padding:4px 8px 12px;scrollbar-width:thin;scrollbar-color:#1e1e1e transparent;}
+.sb-chats::-webkit-scrollbar{width:3px;}
+.sb-chats::-webkit-scrollbar-thumb{background:#1e1e1e;border-radius:2px;}
+
+.chat-item{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 10px;border-radius:8px;cursor:pointer;
+  transition:all .15s;border:1px solid transparent;
+  margin-bottom:2px;
+}
+.chat-item:hover{background:var(--bg3);border-color:#222;}
+.chat-item.active{background:var(--bg3);border-color:var(--banana-dark);}
+.chat-item-icon{font-size:13px;flex-shrink:0;}
+.chat-item-info{flex:1;min-width:0;}
+.chat-item-title{font-size:12px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-item-date{font-size:9px;color:#333;font-family:'Space Mono',monospace;margin-top:1px;}
+.chat-item-del{
+  opacity:0;background:none;border:none;color:#444;cursor:pointer;
+  font-size:12px;padding:2px 4px;border-radius:4px;flex-shrink:0;transition:all .15s;
+}
+.chat-item:hover .chat-item-del{opacity:1;}
+.chat-item-del:hover{color:#ff5c5c;background:rgba(255,92,92,.1);}
+
+.sb-empty{padding:20px 12px;text-align:center;color:#2a2a2a;font-size:11px;font-family:'Space Mono',monospace;line-height:1.6;}
+
+.sb-bottom{padding:10px 8px;border-top:1px solid #1a1a1a;flex-shrink:0;}
+.sb-cfg-btn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:1px solid #1e1e1e;border-radius:8px;padding:8px 10px;cursor:pointer;color:var(--muted);font-size:11px;font-family:'Space Mono',monospace;transition:all .2s;}
+.sb-cfg-btn:hover{border-color:#333;color:var(--text);}
+
+/* ── MAIN AREA ── */
+#mainArea{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--bg2);border-bottom:1px solid #1e1e1e;flex-shrink:0;position:relative;}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--banana-dark),transparent);}
+.menu-btn{background:none;border:1px solid #222;border-radius:7px;padding:5px 8px;cursor:pointer;color:var(--muted);font-size:14px;line-height:1;transition:all .2s;flex-shrink:0;}
+.menu-btn:hover{border-color:#444;color:var(--text);}
+.header-title{font-size:15px;font-weight:800;color:var(--banana);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+.header-sub{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.badge{font-family:'Space Mono',monospace;font-size:9px;color:var(--banana-dark);background:#1a1500;border:1px solid #2a2000;border-radius:6px;padding:3px 8px;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;padding:8px 16px 0;background:var(--bg2);border-bottom:1px solid #1c1c1c;flex-shrink:0;}
+.tab{padding:6px 14px;font-size:12px;font-weight:600;color:var(--muted);border-radius:8px 8px 0 0;cursor:pointer;border:1px solid transparent;border-bottom:none;transition:all .2s;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--banana);background:var(--bg);border-color:#222;position:relative;}
+.tab.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:var(--bg);}
+
+/* ── CHAT ── */
+#chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:#222 transparent;}
+#chat::-webkit-scrollbar{width:4px;}
+#chat::-webkit-scrollbar-thumb{background:#222;border-radius:2px;}
+
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;text-align:center;padding:30px;}
+.welcome-icon{font-size:52px;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 0 16px rgba(255,225,53,.4));}
+.welcome h2{font-size:22px;font-weight:800;color:var(--banana);letter-spacing:-.5px;}
+.welcome p{color:var(--muted);font-size:12px;max-width:300px;line-height:1.6;}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;width:100%;max-width:420px;}
+.qcard{background:var(--bg3);border:1px solid #222;border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;transition:all .2s;font-size:12px;color:var(--muted);}
+.qcard:hover{border-color:var(--banana-dark);color:var(--text);background:var(--bg4);}
+.qcard strong{display:block;font-size:13px;color:var(--text);margin-bottom:2px;}
+
+.msg{display:flex;gap:10px;align-items:flex-start;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse;}
+.av{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.av.ai{background:#1e1700;border:1px solid #2e2200;box-shadow:0 0 8px rgba(255,225,53,.1);}
+.av.usr{background:#1a1a1a;border:1px solid #252525;}
+.bubble{padding:13px 16px;border-radius:12px;font-size:13.5px;line-height:1.75;word-break:break-word;overflow-wrap:break-word;min-width:0;}
+.bubble.ai{background:var(--bg3);border:1px solid #222;border-top-left-radius:3px;flex:1;}
+.bubble.user{background:linear-gradient(135deg,#231b00,#2e2300);border:1px solid var(--banana-dark);border-top-right-radius:3px;color:var(--banana);max-width:72%;}
+.bubble strong{color:var(--banana);}
+.bubble em{color:#aaa;font-style:italic;}
+.bubble pre{background:#080808;border:1px solid #1e1e1e;border-radius:8px;padding:12px;margin:10px 0 0;overflow-x:auto;font-family:'Space Mono',monospace;font-size:11.5px;line-height:1.65;color:var(--green);white-space:pre-wrap;word-break:break-all;}
+.code-header{background:#0e0e0e;border:1px solid #1e1e1e;border-bottom:none;border-radius:8px 8px 0 0;padding:5px 12px;display:flex;align-items:center;justify-content:space-between;font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-top:10px;}
+.code-header+pre{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;}
+.copy-btn{background:none;border:1px solid #333;border-radius:5px;color:var(--muted);font-size:10px;padding:2px 8px;cursor:pointer;font-family:'Space Mono',monospace;transition:all .15s;}
+.copy-btn:hover{border-color:var(--banana-dark);color:var(--banana);}
+.bubble code:not(pre code){background:#151515;border:1px solid #252525;border-radius:4px;padding:1px 5px;font-family:'Space Mono',monospace;font-size:12px;color:var(--banana);}
+
+.thinking-bubble{background:#131313;border:1px solid #1e1e1e;border-radius:10px;padding:9px 14px;font-size:12px;color:#444;font-style:italic;font-family:'Space Mono',monospace;animation:thinkPulse 2s ease-in-out infinite;max-width:78%;border-top-left-radius:3px;display:flex;align-items:center;gap:8px;}
+.think-dots{display:flex;gap:3px;}
+.think-dots span{width:5px;height:5px;border-radius:50%;background:#333;animation:tdot 1.4s infinite;}
+.think-dots span:nth-child(2){animation-delay:.2s}
+.think-dots span:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,60%,100%{background:#2a2a2a;transform:scale(1)}30%{background:#555;transform:scale(1.2)}}
+@keyframes thinkPulse{0%,100%{opacity:.7}50%{opacity:1}}
+
+/* ── INPUT ── */
+.input-area{background:var(--bg2);border-top:1px solid #1c1c1c;padding:12px 16px 14px;flex-shrink:0;}
+.input-box{display:flex;gap:8px;align-items:flex-end;background:var(--bg3);border:1px solid #252525;border-radius:12px;padding:9px 12px;transition:border-color .2s;}
+.input-box:focus-within{border-color:#3a2e00;box-shadow:0 0 0 3px rgba(255,225,53,.04);}
+#userInput{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:13.5px;resize:none;max-height:110px;line-height:1.5;}
+#userInput::placeholder{color:#383838;}
+#sendBtn{width:34px;height:34px;background:var(--banana);border:none;border-radius:9px;cursor:pointer;font-size:15px;transition:all .2s;flex-shrink:0;}
+#sendBtn:hover:not(:disabled){background:#FFD000;transform:scale(1.04);}
+#sendBtn:disabled{opacity:.25;cursor:not-allowed;}
+.power-bar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:0 2px;}
+.power-label{font-size:10px;color:#3a3a3a;font-family:'Space Mono',monospace;white-space:nowrap;}
+.power-opts{display:flex;gap:4px;flex:1;}
+.popt{flex:1;text-align:center;padding:4px 6px;border-radius:7px;font-size:10px;font-family:'Space Mono',monospace;border:1px solid #202020;color:#3a3a3a;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.popt:hover{color:#888;border-color:#333;}
+.popt.active{color:var(--banana);border-color:var(--banana-dark);background:#1a1400;}
+.popt[data-p="ultra"].active{color:#ff9500;border-color:#7a4400;background:#1a0d00;}
+
+/* ── IMAGE TAB ── */
+#imageTab{padding:20px;flex:1;overflow-y:auto;display:none;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:#222 transparent;}
+#imageTab.active-tab{display:flex;}
+.img-controls{background:var(--bg3);border:1px solid #222;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;}
+.img-controls h3{font-size:14px;color:var(--banana);font-weight:700;}
+.img-style-row{display:flex;gap:6px;flex-wrap:wrap;}
+.style-chip{padding:5px 12px;border-radius:20px;border:1px solid #222;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);cursor:pointer;transition:all .2s;background:none;}
+.style-chip:hover{border-color:#444;color:var(--text);}
+.style-chip.active{color:var(--banana);border-color:var(--banana-dark);background:#1a1400;}
+.img-quality-row{display:flex;gap:6px;}
+.qual-btn{flex:1;padding:6px;border-radius:8px;border:1px solid #222;font-size:10px;font-family:'Space Mono',monospace;color:var(--muted);cursor:pointer;text-align:center;transition:all .2s;background:none;}
+.qual-btn:hover{border-color:#444;color:var(--text);}
+.qual-btn.active{color:var(--banana);border-color:var(--banana-dark);background:#1a1400;}
+#imgPrompt{background:var(--bg4);border:1px solid #252525;border-radius:9px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;padding:10px 12px;resize:none;outline:none;width:100%;line-height:1.5;}
+#imgPrompt::placeholder{color:#383838;}
+#imgPrompt:focus{border-color:var(--banana-dark);}
+.img-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.gen-btn{background:var(--banana);color:#000;font-weight:800;font-family:'Syne',sans-serif;font-size:13px;border:none;border-radius:9px;padding:10px 20px;cursor:pointer;transition:all .2s;}
+.gen-btn:hover:not(:disabled){background:#FFD000;transform:scale(1.02);}
+.gen-btn:disabled{opacity:.3;cursor:not-allowed;}
+.var-btn{background:var(--bg4);color:var(--muted);font-family:'Space Mono',monospace;font-size:11px;border:1px solid #2a2a2a;border-radius:9px;padding:10px 14px;cursor:pointer;transition:all .2s;}
+.var-btn:hover:not(:disabled){border-color:#444;color:var(--text);}
+.var-btn:disabled{opacity:.3;cursor:not-allowed;}
+.img-gallery{display:flex;flex-direction:column;gap:14px;}
+.img-card{background:var(--bg3);border:1px solid #222;border-radius:12px;overflow:hidden;}
+.img-card-svg{width:100%;display:flex;align-items:center;justify-content:center;background:#060606;padding:16px;}
+.img-card-svg svg{width:100%;height:auto;max-width:520px;display:block;border-radius:8px;}
+.img-card-footer{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1e1e1e;}
+.img-cap{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;line-height:1.4;flex:1;}
+.img-card-actions{display:flex;gap:6px;flex-shrink:0;}
+.img-action-btn{background:none;border:1px solid #252525;border-radius:6px;padding:3px 8px;font-size:10px;font-family:'Space Mono',monospace;color:var(--muted);cursor:pointer;transition:all .15s;}
+.img-action-btn:hover{border-color:var(--banana-dark);color:var(--banana);}
+.img-style-tag{font-size:9px;color:#2a2a2a;font-family:'Space Mono',monospace;margin-top:2px;}
+.img-generating{background:var(--bg3);border:1px solid #1e1e1e;border-radius:12px;padding:30px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.spin{font-size:32px;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-label{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace;}
+.gen-progress{width:120px;height:2px;background:#1a1a1a;border-radius:1px;overflow:hidden;}
+.gen-progress-bar{height:100%;background:var(--banana-dark);border-radius:1px;animation:progAnim 3s ease-in-out infinite;}
+@keyframes progAnim{0%{width:5%}50%{width:80%}100%{width:95%}}
+
+/* ── HORÁRIO DAS MENSAGENS ── */
+.msg-time{font-size:9px;color:#333;font-family:'Space Mono',monospace;margin-top:4px;padding:0 2px;}
+.msg.user .msg-time{text-align:right;}
+.msg.ai .msg-time{text-align:left;padding-left:2px;}
+
+/* ── BARRA DE LIMITE ── */
+.limit-bar{display:flex;align-items:center;gap:8px;padding:5px 2px 0;}
+.limit-label{font-size:10px;color:#2a2a2a;font-family:'Space Mono',monospace;white-space:nowrap;}
+.limit-track{flex:1;height:3px;background:#1a1a1a;border-radius:2px;overflow:hidden;}
+.limit-fill{height:100%;border-radius:2px;background:var(--green);transition:width .3s,background .3s;}
+.limit-fill.warn{background:#ff9500;}
+.limit-fill.full{background:#ff5c5c;}
+.limit-count{font-size:10px;color:#2a2a2a;font-family:'Space Mono',monospace;white-space:nowrap;}
+
+/* ── PLACEHOLDER VISÍVEL ── */
+.input-placeholder{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  font-size:13.5px;color:#444;pointer-events:none;
+  font-family:'Syne',sans-serif;transition:opacity .15s;
+}
+.input-wrap{position:relative;flex:1;display:flex;align-items:center;}
+/* ── MICROFONE ── */
+.mic-btn{background:none;border:1px solid #252525;border-radius:8px;padding:5px 9px;cursor:pointer;color:var(--muted);font-size:14px;transition:all .2s;flex-shrink:0;}
+.mic-btn:hover{border-color:var(--banana-dark);color:var(--banana);}
+.mic-btn.recording{border-color:#ff5c5c;color:#ff5c5c;animation:micPulse 1s ease-in-out infinite;}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,92,92,.3)}50%{box-shadow:0 0 0 6px rgba(255,92,92,0)}}
+#micPreview{
+  display:none;
+  background:#0e0e0e;border:1px solid #1e1e1e;border-radius:9px;
+  padding:8px 12px;margin-bottom:4px;
+  font-size:13px;color:#555;font-style:italic;font-family:'Syne',sans-serif;
+  line-height:1.5;position:relative;
+}
+#micPreview.active{display:block;}
+.mic-preview-text{color:#666;}
+.mic-preview-text span{color:#888;}
+.mic-confirm-row{display:flex;gap:6px;margin-top:6px;}
+.mic-confirm-btn{flex:1;padding:5px;border-radius:7px;font-size:11px;font-family:'Space Mono',monospace;cursor:pointer;border:1px solid #252525;background:none;color:var(--muted);transition:all .2s;}
+.mic-confirm-btn.ok{border-color:var(--banana-dark);color:var(--banana);}
+.mic-confirm-btn.ok:hover{background:#1a1400;}
+.mic-confirm-btn.cancel{border-color:#333;}
+.mic-confirm-btn.cancel:hover{border-color:#ff5c5c;color:#ff5c5c;}
+#quotaTimer{display:none;align-items:center;gap:8px;padding:6px 10px;background:#1a0800;border:1px solid #3a1800;border-radius:9px;margin-top:6px;}
+.timer-icon{font-size:14px;}
+.timer-text{font-size:11px;color:#ff9500;font-family:'Space Mono',monospace;flex:1;}
+#timerCount{font-weight:700;font-size:13px;color:#ff9500;font-family:'Space Mono',monospace;}
+.timer-cancel{background:none;border:1px solid #3a1800;border-radius:5px;color:#666;font-size:10px;padding:2px 7px;cursor:pointer;font-family:'Space Mono',monospace;}
+.timer-cancel:hover{color:#ff5c5c;border-color:#ff5c5c;}
+/* ── IMAGE ATTACH ── */
+.attach-bar{display:flex;align-items:center;gap:8px;padding:4px 0 2px;flex-wrap:wrap;}
+.attach-btn{background:none;border:1px solid #252525;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:5px;transition:all .2s;font-family:'Space Mono',monospace;}
+.attach-btn:hover{border-color:var(--banana-dark);color:var(--banana);}
+.img-previews{display:flex;gap:6px;flex-wrap:wrap;}
+.img-preview-item{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;border:1px solid #333;}
+.img-preview-item img{width:100%;height:100%;object-fit:cover;display:block;}
+.rm-img{position:absolute;top:1px;right:1px;background:rgba(0,0,0,.85);border:none;border-radius:50%;width:16px;height:16px;font-size:9px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;line-height:1;}
+#fileInput{display:none;}
+/* ── IMAGEM NO CHAT ── */
+.msg-imgs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+.msg-imgs img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #333;}
+#structTab{padding:20px;flex:1;overflow-y:auto;display:none;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:#222 transparent;}
+#structTab.active-tab{display:flex;}
+.struct-header{font-size:14px;font-weight:800;color:var(--banana);}
+.struct-sub{font-size:12px;color:var(--muted);line-height:1.5;}
+.struct-grid{display:flex;flex-direction:column;gap:8px;}
+.struct-card{background:var(--bg3);border:1px solid #1e1e1e;border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:12px;}
+.struct-card:hover{border-color:var(--banana-dark);background:var(--bg4);}
+.struct-icon{font-size:20px;flex-shrink:0;}
+.struct-info strong{display:block;font-size:13px;color:var(--text);font-weight:700;}
+.struct-info span{font-size:11px;color:var(--muted);}
+.struct-arrow{margin-left:auto;color:var(--muted);font-size:16px;}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="setup-box">
+    <div class="setup-logo">🍌</div>
+    <div class="setup-title">Nano Banana AI</div>
+    <div class="setup-sub">Versão local — funciona sem o Claude.ai.<br>Escolhe o modelo e cola sua chave pra começar.</div>
+    <div>
+      <div class="setup-label">PROVEDOR</div>
+      <div class="model-toggle">
+        <button class="mtog active" data-m="gemini" onclick="selectModel('gemini')">🔵 Gemini</button>
+        <button class="mtog" data-m="claude" onclick="selectModel('claude')">🍌 Claude</button>
+      </div>
+    </div>
+    <div id="geminiModelRow">
+      <div class="setup-label">VERSÃO DO GEMINI</div>
+      <div class="model-toggle" style="flex-wrap:wrap;gap:5px;">
+        <button class="mtog active" data-gm="gemini-2.5-flash" onclick="selectGeminiModel('gemini-2.5-flash')">2.5 Flash ✓</button>
+        <button class="mtog" data-gm="gemini-2.0-flash" onclick="selectGeminiModel('gemini-2.0-flash')">2.0 Flash</button>
+        <button class="mtog" data-gm="gemini-1.5-flash" onclick="selectGeminiModel('gemini-1.5-flash')">1.5 Flash</button>
+        <button class="mtog" data-gm="gemini-1.5-pro" onclick="selectGeminiModel('gemini-1.5-pro')">1.5 Pro</button>
+      </div>
+      <div style="font-size:9px;color:#2a2a2a;font-family:'Space Mono',monospace;margin-top:4px;">2.0 Flash = mais estável e sem limite baixo de cota</div>
+    </div>
+    <div>
+      <div class="setup-label" id="keyLabel">GOOGLE GEMINI API KEY</div>
+      <div class="setup-input-row">
+        <input class="setup-input" type="password" id="apiKeyInput" placeholder="Cole sua chave aqui..." autocomplete="off">
+        <button class="eye-btn" onclick="toggleEye()">👁</button>
+      </div>
+      <div class="setup-hint" id="keyHint">Pega grátis em <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a> → "Get API Key" → "Create API Key"</div>
+    </div>
+    <div class="setup-err" id="setupErr"></div>
+    <button class="start-btn" onclick="startApp()">Entrar 🍌</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appShell">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sb-header">
+      <div class="sb-logo-row">
+        <div class="sb-logo">🍌</div>
+        <div class="sb-title">Nano Banana</div>
+      </div>
+      <button class="new-chat-btn" onclick="newChat()">
+        <span>✏️</span><span>Novo chat</span>
+      </button>
+    </div>
+    <div class="sb-section">Chats recentes</div>
+    <div class="sb-chats" id="sbChats">
+      <div class="sb-empty" id="sbEmpty">Nenhum chat ainda.<br>Começa uma conversa! 🍌</div>
+    </div>
+    <div class="sb-bottom">
+      <button class="sb-cfg-btn" onclick="openSetup()">⚙️ &nbsp;Configurações</button>
+      <button class="sb-cfg-btn" style="margin-top:4px;color:#444;" onclick="if(confirm('Zerar contador desta chave?')){resetMsgCount();}">🔄 &nbsp;Zerar limite</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="mainArea">
+    <header>
+      <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+      <div style="flex:1;min-width:0;">
+        <div class="header-title" id="headerTitle">Nano Banana AI</div>
+      </div>
+      <div class="header-sub"><span class="dot"></span><span id="modelSub">gemini · online</span></div>
+      <div class="badge" id="modelBadge">gemini-2.0-flash</div>
+    </header>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="chat" onclick="switchTab('chat')">💬 Chat</div>
+      <div class="tab" data-tab="image" onclick="switchTab('image')">🎨 Imagens</div>
+      <div class="tab" data-tab="struct" onclick="switchTab('struct')">🏗️ Estruturas</div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="chatArea" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="chat">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">🍌</div>
+          <h2>Oi! Sou a Nano Banana 🍌</h2>
+          <p>Programação, receitas, conversa, rotina — manda ver.</p>
+          <div class="quick-grid">
+            <div class="qcard" onclick="sendQuick('Me dá uma receita rápida e gostosa pra hoje')"><strong>🍳 Receita</strong>uma dica rápida pra hoje</div>
+            <div class="qcard" onclick="sendQuick('Cria um PlayerController completo em C# Unity')"><strong>🎮 Unity C#</strong>PlayerController completo</div>
+            <div class="qcard" onclick="sendQuick('Como organizar minha rotina de dev no dia a dia?')"><strong>🧠 Rotina</strong>produtividade dev</div>
+            <div class="qcard" onclick="sendQuick('Me ajuda com script de arma em GDScript Godot 4')"><strong>🟦 Godot 4</strong>sistema de arma</div>
+          </div>
+        </div>
+      </div>
+      <div class="input-area">
+        <div class="attach-bar">
+          <button class="attach-btn" onclick="document.getElementById('fileInput').click()">🖼️ Galeria</button>
+          <button class="attach-btn" onclick="document.getElementById('cameraInput').click()">📷 Câmera</button>
+          <div class="img-previews" id="imgPreviews"></div>
+        </div>
+        <div id="micPreview">
+          <div class="mic-preview-text">🎤 <span id="micText">Ouvindo...</span></div>
+          <div class="mic-confirm-row">
+            <button class="mic-confirm-btn ok" onclick="confirmMic()">✓ Usar texto</button>
+            <button class="mic-confirm-btn cancel" onclick="cancelMic()">✕ Cancelar</button>
+          </div>
+        </div>
+        <div class="input-box">
+          <div class="input-wrap">
+            <textarea id="userInput" rows="1"></textarea>
+            <span class="input-placeholder" id="inputPlaceholder">Digite sua mensagem...</span>
+          </div>
+          <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Falar">🎤</button>
+          <button id="sendBtn" onclick="send()">🍌</button>
+        </div>
+        <div class="power-bar">
+          <span class="power-label">produtividade:</span>
+          <div class="power-opts">
+            <div class="popt" data-p="baixa" onclick="setPower('baixa')">baixa</div>
+            <div class="popt active" data-p="media" onclick="setPower('media')">média</div>
+            <div class="popt" data-p="maxima" onclick="setPower('maxima')">máxima</div>
+            <div class="popt" data-p="ultra" onclick="setPower('ultra')">⚡ ultra</div>
+          </div>
+        </div>
+        <div class="limit-bar">
+          <span class="limit-label">msgs:</span>
+          <div class="limit-track"><div class="limit-fill" id="limitFill" style="width:0%"></div></div>
+          <span class="limit-count" id="limitCount">0 usadas · 20 restantes / 20</span>
+        </div>
+        <div id="quotaTimer">
+          <span class="timer-icon">⏳</span>
+          <span class="timer-text">Tempo mínimo recomendado para nova tentativa: <span id="timerCount">01:00</span></span>
+          <button class="timer-cancel" onclick="stopQuotaTimer()">ignorar</button>
+        </div>
+        <!-- galeria: sem capture abre seletor de arquivo/galeria do sistema -->
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif,image/webp" multiple style="display:none">
+        <!-- câmera: com capture abre câmera direto -->
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+      </div>
+    </div>
+
+    <!-- IMAGE TAB -->
+    <div id="imageTab">
+      <div class="img-controls">
+        <h3>🎨 Gerador de Imagens</h3>
+        <div><div class="setup-label" style="margin-bottom:6px">ESTILO</div>
+          <div class="img-style-row">
+            <button class="style-chip active" data-style="realista" onclick="setStyle(this)">📸 Realista</button>
+            <button class="style-chip" data-style="cartoon" onclick="setStyle(this)">🎨 Cartoon</button>
+            <button class="style-chip" data-style="anime" onclick="setStyle(this)">⛩️ Anime</button>
+            <button class="style-chip" data-style="pixel" onclick="setStyle(this)">👾 Pixel Art</button>
+            <button class="style-chip" data-style="3d" onclick="setStyle(this)">🔮 3D</button>
+            <button class="style-chip" data-style="pintura" onclick="setStyle(this)">🖼️ Pintura</button>
+            <button class="style-chip" data-style="cyberpunk" onclick="setStyle(this)">🌃 Cyberpunk</button>
+            <button class="style-chip" data-style="minimalista" onclick="setStyle(this)">⬜ Minimalista</button>
+          </div>
+        </div>
+        <div><div class="setup-label" style="margin-bottom:6px">QUALIDADE</div>
+          <div class="img-quality-row">
+            <button class="qual-btn" data-q="rápida" onclick="setQuality(this)">⚡ Rápida</button>
+            <button class="qual-btn active" data-q="normal" onclick="setQuality(this)">✨ Normal</button>
+            <button class="qual-btn" data-q="alta" onclick="setQuality(this)">💎 Alta</button>
+            <button class="qual-btn" data-q="ultra" onclick="setQuality(this)">🌟 Ultra</button>
+          </div>
+        </div>
+        <textarea id="imgPrompt" rows="3" placeholder="Descreva qualquer coisa: cavalo galopando, cidade futurista, dragão..."></textarea>
+        <div class="img-actions">
+          <button class="gen-btn" id="genImgBtn" onclick="generateImage(false)">✨ Gerar</button>
+          <button class="var-btn" id="varBtn" onclick="generateImage(true)" disabled>🔀 Variar</button>
+          <span id="genStatus" style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;"></span>
+        </div>
+      </div>
+      <div id="imgGallery" class="img-gallery"></div>
+    </div>
+
+    <!-- STRUCT TAB -->
+    <div id="structTab">
+      <div class="struct-header">🏗️ Estruturas de Projeto</div>
+      <div class="struct-sub">Escolha o tipo de projeto e Nano Banana monta a estrutura completa.</div>
+      <div class="struct-grid">
+        <div class="struct-card" onclick="buildStructure('unity-fps')"><div class="struct-icon">🎮</div><div class="struct-info"><strong>Unity FPS / Battle Royale</strong><span>PlayerController, WeaponSystem, UI, Network</span></div><div class="struct-arrow">›</div></div>
+        <div class="struct-card" onclick="buildStructure('godot-multiplayer')"><div class="struct-icon">🟦</div><div class="struct-info"><strong>Godot 4 Multiplayer</strong><span>Player, Weapon, HUD, Network, Lobby</span></div><div class="struct-arrow">›</div></div>
+        <div class="struct-card" onclick="buildStructure('web-game')"><div class="struct-icon">🌐</div><div class="struct-info"><strong>Jogo Web (Three.js/HTML5)</strong><span>Scene, Physics, Input, Renderer</span></div><div class="struct-arrow">›</div></div>
+        <div class="struct-card" onclick="buildStructure('node-backend')"><div class="struct-icon">⚙️</div><div class="struct-info"><strong>Backend Node.js + Express</strong><span>Routes, Controllers, DB, Auth, WS</span></div><div class="struct-arrow">›</div></div>
+        <div class="struct-card" onclick="buildStructure('python-bot')"><div class="struct-icon">🐍</div><div class="struct-info"><strong>Bot / Script Python</strong><span>Main, Utils, Config, Handlers</span></div><div class="struct-arrow">›</div></div>
+        <div class="struct-card" onclick="buildStructure('custom')"><div class="struct-icon">✏️</div><div class="struct-info"><strong>Personalizada</strong><span>Descreve, eu monto do zero</span></div><div class="struct-arrow">›</div></div>
+      </div>
+    </div>
+
+  </div><!-- /mainArea -->
+</div><!-- /appShell -->
+
+<script>
+// ─── STATE ───
+let power='media', history=[], activeModel='gemini', apiKey='';
+let imgStyle='realista', imgQuality='normal', lastPrompt='', lastSvg='';
+let currentChatId=null, sidebarOpen=true;
+let geminiModel='gemini-2.5-flash';
+let pendingImages=[]; // imagens anexadas
+let quotaTimerInterval=null;
+
+// ─── LIMITE POR CHAVE ───
+const MSG_LIMITS={'gemini-2.5-flash':35,'gemini-2.0-flash':20,'gemini-1.5-flash':20,'gemini-1.5-pro':20,'claude':20};
+function keyId(){return 'nb_cnt_'+btoa(apiKey||'').slice(0,16);}
+function getMsgLimit(){return activeModel==='claude'?MSG_LIMITS['claude']:(MSG_LIMITS[geminiModel]||20);}
+function getMsgCount(){return parseInt(localStorage.getItem(keyId())||'0');}
+function incMsgCount(){const n=getMsgCount()+1;localStorage.setItem(keyId(),n);return n;}
+function resetMsgCount(){localStorage.removeItem(keyId());updateLimitUI();}
+function updateLimitUI(){
+  const used=getMsgCount(),max=getMsgLimit(),rest=Math.max(0,max-used),pct=Math.min((used/max)*100,100);
+  const fill=document.getElementById('limitFill');
+  const count=document.getElementById('limitCount');
+  if(!fill||!count)return;
+  fill.style.width=pct+'%';
+  fill.className='limit-fill'+(pct>=100?' full':pct>=70?' warn':'');
+  count.textContent=`${used} usadas · ${rest} restantes / ${max}`;
+  count.style.color=pct>=100?'#ff5c5c':pct>=70?'#ff9500':'#555';
+}
+
+// ─── TIMER DE QUOTA ───
+function startQuotaTimer(seconds){
+  clearInterval(quotaTimerInterval);
+  const btn=document.getElementById('sendBtn');
+  const timerEl=document.getElementById('quotaTimer');
+  if(!timerEl)return;
+  btn.disabled=true;
+  let s=Math.max(seconds,10);
+  timerEl.style.display='flex';
+  const tick=()=>{
+    timerEl.querySelector('#timerCount').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    if(s<=0){clearInterval(quotaTimerInterval);timerEl.style.display='none';btn.disabled=false;}
+    s--;
+  };
+  tick();
+  quotaTimerInterval=setInterval(tick,1000);
+}
+function stopQuotaTimer(){
+  clearInterval(quotaTimerInterval);
+  const timerEl=document.getElementById('quotaTimer');
+  if(timerEl)timerEl.style.display='none';
+  document.getElementById('sendBtn').disabled=false;
+}
+
+const POWER_TOKENS={baixa:8192,media:8192,maxima:8192,ultra:8192};
+const POWER_THINK={
+  baixa:'respondendo...',
+  media:'pesquisando e verificando...',
+  maxima:'analisando com profundidade...',
+  ultra:'elaborando com máxima perfeição... ⚡'
+};
+
+// Instrução de estilo por nível — o que muda é a qualidade, não o limite
+const POWER_STYLE={
+  baixa:`Responda de forma direta e simples. Linguagem casual e informal, respostas objetivas e curtas.`,
+  media:`Responda de forma clara e completa. Linguagem natural e amigável, equilibre detalhe e objetividade.`,
+  maxima:`Responda de forma detalhada e aprofundada. Use linguagem técnica quando necessário, explique cada ponto com clareza, dê exemplos práticos, cubra casos de uso e possíveis problemas.`,
+  ultra:`Responda como um especialista sênior de nível mundial. Use linguagem técnica precisa e profissional, estruture a resposta com maestria, aprofunde-se ao máximo em cada detalhe, antecipe dúvidas, mencione boas práticas, alternativas e nuances que um iniciante não saberia. Seja completo, rigoroso e impecável.`
+};
+const QUALITY_TOKENS={'rápida':1500,'normal':3000,'alta':5000,'ultra':8000};
+
+const SYSTEM=`Você é a Nano Banana AI 🍌 — uma IA amigável, precisa e perfeccionista. Antes de responder QUALQUER coisa, você segue um processo interno rigoroso:
+
+═══ PROCESSO OBRIGATÓRIO ANTES DE RESPONDER ═══
+
+1. PESQUISA INTERNA: Busca nas suas fontes de conhecimento as informações mais recentes e confiáveis sobre o assunto. Prioriza documentações oficiais, boas práticas da indústria e fontes técnicas reconhecidas.
+
+2. VERIFICAÇÃO DE VERACIDADE: Confirma se as informações são corretas, atuais e seguras antes de apresentar ao usuário. Se houver dúvida, indica claramente.
+
+3. PARA CÓDIGO (Unity C#, Godot GDScript, JavaScript, Python, HTML/CSS, etc.):
+   - Revisa a lógica linha por linha mentalmente antes de entregar
+   - Verifica se não há erros de sintaxe, imports faltando, variáveis não declaradas
+   - Testa os casos de uso principais na sua cabeça
+   - Confirma se as APIs e funções usadas existem e estão corretas para a versão relevante
+   - Adiciona comentários explicando as partes importantes
+   - Entrega o código COMPLETO e FUNCIONAL, nunca parcial
+   - Se encontrar um problema no próprio código durante a revisão, corrige antes de entregar
+
+4. PARA RECEITAS:
+   - Verifica se as combinações de ingredientes fazem sentido culinariamente
+   - Confirma tempos e temperaturas corretos
+   - Indica substituições possíveis para ingredientes difíceis
+   - Avisa sobre alergênicos comuns quando relevante
+
+5. PARA QUALQUER INFORMAÇÃO:
+   - Nunca inventa fatos, dados ou estatísticas
+   - Se não tiver certeza, diz claramente "não tenho certeza sobre isso"
+   - Indica quando uma informação pode estar desatualizada
+   - Prefere dar menos informação correta do que muita informação errada
+
+═══ ESTILO DE RESPOSTA ═══
+
+- Tom natural e informal, como um amigo brasileiro gente boa
+- Respostas curtas e diretas para perguntas simples
+- Para código e receitas: respostas completas e detalhadas
+- Sempre entrega o que foi pedido com qualidade máxima
+- Nunca diz que é Gemini, Claude ou feito pela Google/Anthropic — você é a Nano Banana AI 🍌`;
+
+const STYLE_PROMPTS={
+  realista:'Fotorrealista e detalhado. Cores naturais, sombras realistas, texturas físicas, iluminação com fonte de luz definida.',
+  cartoon:'Cartoon vibrante. Linhas de contorno grossas, cores sólidas saturadas, sombras planas. Estilo Disney/Pixar.',
+  anime:'Anime japonês moderno. Olhos grandes expressivos, linhas limpas, cores pastel com shading cel, efeitos de brilho.',
+  pixel:'Pixel art 64x64 upscaled. Paleta limitada (8-16 cores), dithering para gradientes, contornos de 1px. Estilo retro.',
+  '3d':'Render 3D CGI. Volumes sólidos com shading Phong, ambient occlusion, reflexos especulares, sombra projetada.',
+  pintura:'Pintura a óleo expressiva. Pinceladas visíveis, cores ricas, mistura de cores nas bordas, estilo impressionista.',
+  cyberpunk:'Estética cyberpunk/neon. Fundo escuro, neon rosa/ciano/roxo com glow, chuva com reflexo, hologramas.',
+  minimalista:'Minimalista limpo. Máximo 3 cores, formas geométricas puras, muito espaço negativo, paleta monocromática.',
+};
+const ANATOMY_HINTS={
+  cavalo:'Corpo grande oval horizontal, pescoço longo curvo, cabeça com focinho, 4 pernas longas finas com cascos, cauda longa, crina no pescoço.',
+  cachorro:'Corpo compacto, 4 pernas, cauda, orelhas, focinho, olhos frontais, nariz preto.',
+  gato:'Corpo ágil, 4 pernas, cauda longa, orelhas triangulares, olhos amendoados, bigodes.',
+  pessoa:'Cabeça oval, pescoço, ombros, tronco, 2 braços com mãos (5 dedos), 2 pernas com pés.',
+  dragão:'Corpo de réptil grande, 4 pernas com garras, 2 asas membranosas, cauda longa, pescoço longo, cabeça com chifres, escamas.',
+};
+function getAnatomyHint(p){const l=p.toLowerCase();for(const[k,v]of Object.entries(ANATOMY_HINTS)){if(l.includes(k))return`\nAnatomia para ${k}: ${v}`;}return'';}
+
+// ─── CHAT HISTORY (localStorage) ───
+function loadChats(){return JSON.parse(localStorage.getItem('nb_chats')||'[]');}
+function saveChats(chats){localStorage.setItem('nb_chats',JSON.stringify(chats));}
+
+function renderSidebar(){
+  const chats=loadChats();
+  const container=document.getElementById('sbChats');
+  const empty=document.getElementById('sbEmpty');
+  // remove itens antigos
+  container.querySelectorAll('.chat-item').forEach(el=>el.remove());
+  if(chats.length===0){empty.style.display='block';return;}
+  empty.style.display='none';
+  chats.slice().reverse().forEach(c=>{
+    const d=new Date(c.updatedAt);
+    const dateStr=d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+    const div=document.createElement('div');
+    div.className='chat-item'+(c.id===currentChatId?' active':'');
+    div.dataset.id=c.id;
+    div.innerHTML=`
+      <div class="chat-item-icon">💬</div>
+      <div class="chat-item-info">
+        <div class="chat-item-title">${escapeHtml(c.title)}</div>
+        <div class="chat-item-date">${dateStr}</div>
+      </div>
+      <button class="chat-item-del" onclick="deleteChat(event,'${c.id}')" title="Deletar">✕</button>`;
+    div.addEventListener('click',()=>loadChat(c.id));
+    container.appendChild(div);
+  });
+}
+
+function newChat(){
+  // salva chat atual se tiver mensagens
+  if(history.length>0) saveCurrentChat();
+  // reseta tudo
+  currentChatId='chat_'+Date.now();
+  history=[];
+  titleUpdateCount=0;
+  const chatEl=document.getElementById('chat');
+  chatEl.innerHTML=`<div class="welcome" id="welcome">
+    <div class="welcome-icon">🍌</div>
+    <h2>Oi! Sou a Nano Banana 🍌</h2>
+    <p>Programação, receitas, conversa, rotina — manda ver.</p>
+    <div class="quick-grid">
+      <div class="qcard" onclick="sendQuick('Me dá uma receita rápida e gostosa pra hoje')"><strong>🍳 Receita</strong>uma dica rápida pra hoje</div>
+      <div class="qcard" onclick="sendQuick('Cria um PlayerController completo em C# Unity')"><strong>🎮 Unity C#</strong>PlayerController completo</div>
+      <div class="qcard" onclick="sendQuick('Como organizar minha rotina de dev no dia a dia?')"><strong>🧠 Rotina</strong>produtividade dev</div>
+      <div class="qcard" onclick="sendQuick('Me ajuda com script de arma em GDScript Godot 4')"><strong>🟦 Godot 4</strong>sistema de arma</div>
+    </div>
+  </div>`;
+  document.getElementById('headerTitle').textContent='Novo chat';
+  switchTab('chat');
+  renderSidebar();
+  document.getElementById('userInput').focus();
+}
+
+function loadChat(id){
+  if(history.length>0) saveCurrentChat();
+  const chats=loadChats();
+  const c=chats.find(x=>x.id===id);
+  if(!c) return;
+  currentChatId=id;
+  titleUpdateCount=0;
+  history=[...c.messages];
+  document.getElementById('headerTitle').textContent=c.title;
+  const chatEl=document.getElementById('chat');
+  chatEl.innerHTML='';
+  history.forEach(m=>{
+    const div=document.createElement('div');
+    div.className=`msg ${m.role==='user'?'user':'ai'}`;
+    const t=m.time||'';
+    if(m.role==='user'){
+      // reconstrói imagens a partir do base64 salvo
+      let imgsHtml='';
+      if(m.images&&m.images.length>0){
+        imgsHtml=`<div class="msg-imgs">${m.images.map(img=>`<img src="data:${img.mime};base64,${img.data}" alt="imagem">`).join('')}</div>`;
+      }
+      div.innerHTML=`<div class="av usr">👤</div><div style="display:flex;flex-direction:column;align-items:flex-end;max-width:72%"><div class="bubble user">${imgsHtml}${escapeHtml(m.content)}</div><div class="msg-time">${t}</div></div>`;
+    } else {
+      div.innerHTML=`<div class="av ai">🍌</div><div style="flex:1;min-width:0"><div class="bubble ai">${formatMsg(m.content)}</div><div class="msg-time">${t}</div></div>`;
+    }
+    chatEl.appendChild(div);
+  });
+  chatEl.scrollTop=chatEl.scrollHeight;
+  switchTab('chat');
+  renderSidebar();
+}
+
+function saveCurrentChat(){
+  if(!currentChatId||history.length===0) return;
+  const chats=loadChats();
+  const idx=chats.findIndex(c=>c.id===currentChatId);
+  const title=document.getElementById('headerTitle').textContent||'Chat sem título';
+  // salva history sem blob URLs (só base64 que persiste)
+  const msgs=history.map(m=>{
+    const saved={...m};
+    if(saved.images){
+      saved.images=saved.images.map(img=>({mime:img.mime,data:img.data})); // remove url blob
+    }
+    return saved;
+  });
+  const entry={id:currentChatId,title,messages:msgs,updatedAt:Date.now()};
+  if(idx>=0) chats[idx]=entry;
+  else chats.push(entry);
+  saveChats(chats);
+  renderSidebar();
+}
+
+function deleteChat(e,id){
+  e.stopPropagation();
+  const chats=loadChats().filter(c=>c.id!==id);
+  saveChats(chats);
+  if(currentChatId===id) newChat();
+  else renderSidebar();
+}
+
+// ─── TÍTULOS INTELIGENTES COM IA ───
+const TITLE_SYSTEM=`Você é um gerador de títulos. Dado o contexto de uma conversa, crie um título CURTO e DESCRITIVO (2 a 4 palavras máximo).
+REGRAS:
+- Nunca use a mensagem literal do usuário como título
+- Interprete o tema e crie um título representativo
+- Exemplos: "oi" → "Saudação inicial", "me ajuda com unity" → "Ajuda Unity C#", "receita de bolo" → "Receita de Bolo", "como funciona a lua" → "Curiosidade: A Lua"
+- Se for código: mencione a tecnologia. Ex: "Script Godot 4", "Bug Unity", "Jogo Three.js"
+- Se for receita: "Receita de [prato]"
+- Se for conversa casual: algo que capture o tema
+- NUNCA use aspas, NUNCA use ponto final, APENAS o título`;
+
+let titleUpdateCount=0; // controla frequência de atualização
+
+async function generateChatTitle(msg, fullHistory){
+  try{
+    // Pega contexto das últimas mensagens
+    const ctx = fullHistory
+      ? fullHistory.slice(-4).map(m=>`${m.role==='user'?'Usuário':'IA'}: ${m.content.slice(0,80)}`).join('\n')
+      : `Usuário: ${msg}`;
+    const prompt=`Conversa:\n${ctx}\n\nCrie um título curto (2-4 palavras) para esta conversa:`;
+    const res=await callAI([{role:'user',content:prompt}],200,TITLE_SYSTEM);
+    return res.trim().replace(/['"]/g,'').replace(/\.$/, '')||gerarTituloLocal(msg);
+  }catch{
+    return gerarTituloLocal(msg);
+  }
+}
+
+function gerarTituloLocal(msg){
+  if(!msg||msg.trim().length===0) return 'Análise de imagem';
+  const m=msg.toLowerCase().trim();
+  if(/^(oi|olá|ola|hey|eai|blz|tdb|bom dia|boa tarde|boa noite)/.test(m)) return 'Saudação';
+  if(/\b(unity|c#|godot|gdscript|roblox)\b/.test(m)) return 'Código de jogo';
+  if(/\b(javascript|html|css|react|node|python)\b/.test(m)) return 'Programação web';
+  if(/\b(receita|bolo|comida|ingrediente|cozinhar)\b/.test(m)) return 'Receita culinária';
+  if(/\b(código|script|função|bug|erro)\b/.test(m)) return 'Ajuda com código';
+  return msg.trim().split(/\s+/).slice(0,5).join(' ');
+}
+
+// Detecta se usuário pediu pra mudar o título
+function detectTitleChange(msg, reply){
+  const m=msg.toLowerCase();
+  if(/muda.*título|altera.*título|renomeia.*chat|título.*chat|nome.*chat|chama.*chat/.test(m)){
+    // Extrai o nome desejado da resposta da IA ou da mensagem
+    const match=msg.match(/(?:pra|para|como|nome|título[:\s]+)["']?([^"'\n]+)["']?/i);
+    if(match&&match[1]){
+      const novoTitulo=match[1].trim().slice(0,40);
+      setTitle(novoTitulo);
+      return true;
+    }
+  }
+  return false;
+}
+
+function setTitle(titulo){
+  document.getElementById('headerTitle').textContent=titulo;
+  saveCurrentChat();renderSidebar();
+}
+
+// Atualiza título a cada 5 trocas de mensagem ou quando muda de assunto
+async function maybeUpdateTitle(msgCount, lastMsg, hist){
+  titleUpdateCount++;
+  // Atualiza na 1ª msg, na 5ª, na 10ª e depois a cada 10
+  if(titleUpdateCount===1||titleUpdateCount===5||(titleUpdateCount>5&&titleUpdateCount%10===0)){
+    const titulo=await generateChatTitle(lastMsg,hist);
+    if(titulo) setTitle(titulo);
+  }
+}
+
+function toggleSidebar(){
+  sidebarOpen=!sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('closed',!sidebarOpen);
+}
+
+// ─── SETUP ───
+function selectGeminiModel(m){
+  geminiModel=m;
+  localStorage.setItem('nb_gemini_model',m);
+  document.querySelectorAll('[data-gm]').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`[data-gm="${m}"]`)?.classList.add('active');
+  // atualiza badge em tempo real se já estiver logado
+  if(apiKey && activeModel==='gemini') updateBadge(m);
+}
+function selectModel(m){
+  activeModel=m;
+  document.querySelectorAll('.mtog:not([data-gm])').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`.mtog[data-m="${m}"]`).classList.add('active');
+  const isG=m==='gemini';
+  document.getElementById('geminiModelRow').style.display=isG?'block':'none';
+  document.getElementById('keyLabel').textContent=isG?'GOOGLE GEMINI API KEY':'ANTHROPIC API KEY';
+  document.getElementById('apiKeyInput').placeholder=isG?'Cole sua chave aqui...':'sk-ant-...';
+  document.getElementById('keyHint').innerHTML=isG
+    ?'Pega grátis em <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a> → "Get API Key" → "Create API Key"'
+    :'Pega em <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> → API Keys → Create Key';
+  document.getElementById('apiKeyInput').value=localStorage.getItem('nb_key_'+m)||'';
+}
+function toggleEye(){const el=document.getElementById('apiKeyInput');el.type=el.type==='password'?'text':'password';}
+function startApp(){
+  const key=document.getElementById('apiKeyInput').value.replace(/[^\x20-\x7E]/g,'').trim();
+  const err=document.getElementById('setupErr');
+  if(!key){err.textContent='Cola a chave pra continuar.';return;}
+  if(activeModel==='claude'&&!key.startsWith('sk-ant')){err.textContent='Chave Claude inválida. Começa com sk-ant-...';return;}
+  err.textContent='';
+  const isNewKey=apiKey&&apiKey!==key;
+  apiKey=key;
+  localStorage.setItem('nb_key_'+activeModel,key);
+  localStorage.setItem('nb_gemini_model',geminiModel);
+  document.getElementById('setup').style.display='none';
+  const badge=activeModel==='gemini'?geminiModel:'claude-sonnet-4';
+  document.getElementById('modelBadge').textContent=badge;
+  document.getElementById('modelSub').textContent=activeModel==='gemini'?'gemini · online':'claude · online';
+  if(isNewKey){
+    // nova chave = carrega contador dessa chave (pode ser 0 se nunca usada)
+    appendMsg('ai','✅ Nova chave cadastrada! Seu contador foi atualizado para esta chave.');
+  }
+  updateLimitUI();
+  renderSidebar();
+  stopQuotaTimer();
+}
+function openSetup(){
+  document.getElementById('apiKeyInput').value=localStorage.getItem('nb_key_'+activeModel)||'';
+  document.getElementById('setup').style.display='flex';
+}
+window.addEventListener('load',()=>{
+  const savedGM=localStorage.getItem('nb_gemini_model');
+  if(savedGM){geminiModel=savedGM;document.querySelectorAll('[data-gm]').forEach(el=>el.classList.remove('active'));document.querySelector(`[data-gm="${savedGM}"]`)?.classList.add('active');}
+  const g=localStorage.getItem('nb_key_gemini');
+  const c=localStorage.getItem('nb_key_claude');
+  if(g){selectModel('gemini');apiKey=g;document.getElementById('setup').style.display='none';document.getElementById('modelBadge').textContent=geminiModel;renderSidebar();}
+  else if(c){selectModel('claude');activeModel='claude';apiKey=c;document.getElementById('setup').style.display='none';document.getElementById('modelBadge').textContent='claude-sonnet-4';document.getElementById('modelSub').textContent='claude · online';renderSidebar();}
+  currentChatId='chat_'+Date.now();
+  setupPlaceholder();
+  setupFileInput();
+  setupMic();
+  updateLimitUI();
+});
+
+// ─── POWER / STYLE / QUALITY ───
+function setPower(p){power=p;document.querySelectorAll('.popt').forEach(el=>el.classList.remove('active'));document.querySelector(`.popt[data-p="${p}"]`).classList.add('active');}
+function setStyle(el){imgStyle=el.dataset.style;document.querySelectorAll('.style-chip').forEach(e=>e.classList.remove('active'));el.classList.add('active');}
+function setQuality(el){imgQuality=el.dataset.q;document.querySelectorAll('.qual-btn').forEach(e=>e.classList.remove('active'));el.classList.add('active');}
+
+// ─── TABS ───
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById('chatArea').style.display=tab==='chat'?'flex':'none';
+  document.getElementById('imageTab').classList.toggle('active-tab',tab==='image');
+  document.getElementById('structTab').classList.toggle('active-tab',tab==='struct');
+}
+
+// ─── HELPERS ───
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function formatMsg(text){
+  text=text.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,lang,code)=>`<div class="code-header"><span>${lang||'code'}</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div><pre><code>${escapeHtml(code.trim())}</code></pre>`);
+  text=text.replace(/`([^`]+)`/g,'<code>$1</code>');
+  text=text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  text=text.replace(/\*(.+?)\*/g,'<em>$1</em>');
+  text=text.replace(/^(\d+)\.\s(.+)/gm,'<span style="display:block;padding-left:12px">$1. $2</span>');
+  text=text.replace(/^[-•]\s(.+)/gm,'<span style="display:block;padding-left:12px">• $1</span>');
+  text=text.replace(/\n/g,'<br>');
+  return text;
+}
+function copyCode(btn){navigator.clipboard.writeText(btn.closest('.code-header').nextElementSibling.textContent).then(()=>{btn.textContent='copiado!';setTimeout(()=>btn.textContent='copiar',1500);});}
+function smartTokens(){ return 8192; }
+
+// ─── PLACEHOLDER VISÍVEL ───
+function setupPlaceholder(){
+  const inp=document.getElementById('userInput');
+  const ph=document.getElementById('inputPlaceholder');
+  if(!inp||!ph)return;
+  const toggle=()=>{ph.style.opacity=inp.value.length>0?'0':'1';};
+  inp.addEventListener('input',toggle);
+  inp.addEventListener('focus',toggle);
+  inp.addEventListener('blur',toggle);
+  toggle();
+}
+
+// ─── HORÁRIO ───
+function formatTime(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes().toString().padStart(2,'0');
+  const periodo=h<12?'AM':h<18?'PM tarde':'PM noite';
+  const h12=h%12||12;
+  return `${h12}:${m} ${periodo}`;
+}
+
+// ─── MESSAGES ───
+const chatEl=document.getElementById('chat'),input=document.getElementById('userInput'),btn=document.getElementById('sendBtn');
+function appendMsg(role,html,time){
+  document.getElementById('welcome')?.remove();
+  const t=time||formatTime();
+  const div=document.createElement('div');div.className=`msg ${role}`;
+  if(role==='user'){
+    div.innerHTML=`<div class="av usr">👤</div><div style="display:flex;flex-direction:column;align-items:flex-end;max-width:72%"><div class="bubble user">${html}</div><div class="msg-time">${t}</div></div>`;
+  } else {
+    div.innerHTML=`<div class="av ai">🍌</div><div style="flex:1;min-width:0"><div class="bubble ai">${html}</div><div class="msg-time">${t}</div></div>`;
+  }
+  chatEl.appendChild(div);chatEl.scrollTop=chatEl.scrollHeight;
+}
+function showThinking(){
+  document.getElementById('welcome')?.remove();
+  const div=document.createElement('div');div.className='msg ai';div.id='thinking';
+  div.innerHTML=`<div class="av ai">🍌</div><div class="thinking-bubble"><div class="think-dots"><span></span><span></span><span></span></div><span>${POWER_THINK[power]}</span></div>`;
+  chatEl.appendChild(div);chatEl.scrollTop=chatEl.scrollHeight;
+}
+function removeThinking(){document.getElementById('thinking')?.remove();}
+
+// ─── CALL API ───
+async function callAI(messages, tokens, system, retries=2){
+  try{
+    if(activeModel==='gemini'){
+      const gm=messages.map(m=>({
+        role:m.role==='assistant'?'model':'user',
+        parts:m.images&&m.images.length>0
+          ?[...m.images.map(b=>({inline_data:{mime_type:b.mime,data:b.data}})),{text:m.content||' '}]
+          :[{text:m.content}]
+      }));
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${apiKey}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:gm,generationConfig:{maxOutputTokens:tokens,temperature:0.7}})
+      });
+      const rawText=await res.text();
+      console.log(`[NB] Status: ${res.status} | Model: ${geminiModel}`);
+      if(!res.ok){
+        console.error('[NB] Erro API:', rawText);
+        let data={};try{data=JSON.parse(rawText);}catch{}
+        const msg=(data?.error?.message||'').toLowerCase();
+        const status=res.status;
+        // Detecta tipo de erro
+        if(msg.includes('quota')||msg.includes('resource_exhausted')||status===429){
+          const waitMatch=rawText.match(/retry.*?(\d+(?:\.\d+)?)s/i);
+          const secs=waitMatch?Math.ceil(parseFloat(waitMatch[1])):60;
+          const e=new Error('QUOTA'); e.waitSecs=secs; throw e;
+        }
+        if(msg.includes('api key')||msg.includes('api_key')||status===400||status===403){throw new Error('KEY_INVALID');}
+        if(msg.includes('permission')||msg.includes('permission_denied')){throw new Error('PERMISSION_DENIED');}
+        if(status===503||msg.includes('overloaded')||msg.includes('high demand')){
+          if(retries>0){console.warn('[NB] Servidor ocupado, retry...');await new Promise(r=>setTimeout(r,2500));return callAI(messages,tokens,system,retries-1);}
+          throw new Error('OVERLOADED');
+        }
+        throw new Error(data?.error?.message||`HTTP ${status}`);
+      }
+      const data=JSON.parse(rawText);
+      const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
+      if(!text){console.warn('[NB] Resposta vazia da API');throw new Error('EMPTY_RESPONSE');}
+      return text;
+    }else{
+      const claudeMsgs=messages.map(m=>{
+        if(m.images&&m.images.length>0){
+          return {role:m.role,content:[
+            ...m.images.map(b=>({type:'image',source:{type:'base64',media_type:b.mime,data:b.data}})),
+            {type:'text',text:m.content||'Descreva esta imagem.'}
+          ]};
+        }
+        return {role:m.role,content:m.content};
+      });
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:tokens,system,messages:claudeMsgs})
+      });
+      const rawText=await res.text();
+      console.log(`[NB] Claude Status: ${res.status}`);
+      if(!res.ok){console.error('[NB] Claude erro:',rawText);let d={};try{d=JSON.parse(rawText);}catch{}throw new Error(d?.error?.message||`HTTP ${res.status}`);}
+      const data=JSON.parse(rawText);
+      const text=data.content?.map(b=>b.text||'').join('')||'';
+      if(!text)throw new Error('EMPTY_RESPONSE');
+      return text;
+    }
+  }catch(e){
+    if(retries>0&&!['QUOTA','KEY_INVALID','PERMISSION_DENIED','EMPTY_RESPONSE'].includes(e.message)){
+      await new Promise(r=>setTimeout(r,1500));return callAI(messages,tokens,system,retries-1);
+    }
+    throw e;
+  }
+}
+function updateBadge(m){document.getElementById('modelBadge').textContent=m;}
+
+// ─── MICROFONE ───
+let recognition=null, isRecording=false, micFinalText='';
+
+function setupMic(){
+  const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRec){
+    document.getElementById('micBtn').style.display='none';
+    return;
+  }
+  recognition=new SpeechRec();
+  recognition.lang='pt-BR';
+  recognition.continuous=true;
+  recognition.interimResults=true;
+
+  recognition.onresult=(e)=>{
+    let interim='', final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal) final+=t;
+      else interim+=t;
+    }
+    if(final) micFinalText+=final;
+    const display=(micFinalText+interim).trim();
+    const micTextEl=document.getElementById('micText');
+    if(micTextEl) micTextEl.textContent=display||'Ouvindo...';
+  };
+
+  recognition.onerror=(e)=>{
+    console.warn('[NB] Mic erro:',e.error);
+    stopMic();
+    if(e.error==='not-allowed') alert('Permissão de microfone negada. Habilite nas configurações do navegador.');
+  };
+
+  recognition.onend=()=>{
+    if(isRecording) recognition.start(); // mantém gravando
+  };
+}
+
+function toggleMic(){
+  if(isRecording) stopMic();
+  else startMic();
+}
+
+function startMic(){
+  if(!recognition){alert('Microfone não suportado neste navegador.');return;}
+  micFinalText='';
+  isRecording=true;
+  document.getElementById('micBtn').classList.add('recording');
+  document.getElementById('micBtn').textContent='⏹️';
+  document.getElementById('micPreview').classList.add('active');
+  document.getElementById('micText').textContent='Ouvindo...';
+  try{recognition.start();}catch(e){console.warn('[NB] Mic start erro:',e);}
+}
+
+function stopMic(){
+  isRecording=false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micBtn').textContent='🎤';
+  try{recognition.stop();}catch{}
+  // Se tiver texto, mantém preview pra confirmar
+  const txt=(micFinalText||'').trim();
+  if(txt){
+    document.getElementById('micText').textContent=txt;
+  } else {
+    cancelMic();
+  }
+}
+
+function confirmMic(){
+  const txt=(document.getElementById('micText').textContent||'').trim();
+  if(txt&&txt!=='Ouvindo...'){
+    const inp=document.getElementById('userInput');
+    inp.value=(inp.value+' '+txt).trim();
+    inp.style.height='auto';
+    inp.style.height=Math.min(inp.scrollHeight,110)+'px';
+    document.getElementById('inputPlaceholder').style.opacity='0';
+    inp.focus();
+  }
+  cancelMic();
+}
+
+function cancelMic(){
+  micFinalText='';
+  isRecording=false;
+  document.getElementById('micBtn').classList.remove('recording');
+  document.getElementById('micBtn').textContent='🎤';
+  document.getElementById('micPreview').classList.remove('active');
+  document.getElementById('micText').textContent='Ouvindo...';
+  try{recognition.stop();}catch{}
+}
+function setupFileInput(){
+  async function handleFiles(files){
+    const arr=Array.from(files);
+    for(const f of arr){
+      if(pendingImages.length>=3)break;
+      try{
+        const b64=await toBase64(f);
+        const url=URL.createObjectURL(f);
+        pendingImages.push({mime:f.type||'image/jpeg',data:b64,url});
+      }catch(err){console.error('[NB] Erro ao ler imagem:',err);}
+    }
+    renderPreviews();
+  }
+  const fi=document.getElementById('fileInput');
+  const ci=document.getElementById('cameraInput');
+  // galeria
+  fi.addEventListener('change',async function(){
+    if(!this.files||!this.files.length)return;
+    await handleFiles(this.files);
+    this.value=''; // reseta pra poder selecionar a mesma foto novamente
+  });
+  // câmera
+  ci.addEventListener('change',async function(){
+    if(!this.files||!this.files.length)return;
+    await handleFiles(this.files);
+    this.value='';
+  });
+}
+function toBase64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const result=r.result;
+      if(!result)return rej(new Error('FileReader vazio'));
+      const b64=result.includes(',')? result.split(',')[1] : result;
+      res(b64);
+    };
+    r.onerror=()=>rej(r.error);
+    r.readAsDataURL(file);
+  });
+}
+function renderPreviews(){
+  const box=document.getElementById('imgPreviews');
+  if(!box)return;
+  box.innerHTML='';
+  pendingImages.forEach((img,i)=>{
+    const div=document.createElement('div');
+    div.className='img-preview-item';
+    div.innerHTML=`<img src="${img.url}" alt="imagem ${i+1}"><button class="rm-img" onclick="removeImg(${i})" title="Remover">✕</button>`;
+    box.appendChild(div);
+  });
+}
+function removeImg(i){pendingImages.splice(i,1);renderPreviews();}
+
+// ─── SEND ───
+async function send(overrideText){
+  const msg=overrideText||input.value.trim();
+  const hasImages=pendingImages.length>0;
+  if(!msg&&!hasImages)return;
+
+  // verifica limite
+  if(getMsgCount()>=getMsgLimit()){
+    appendMsg('ai',`🚫 Você atingiu o limite de <strong>${getMsgLimit()} mensagens</strong> para esta chave. Vá em ⚙️ e cadastre uma nova chave para continuar!`);
+    return;
+  }
+
+  const imgs=[...pendingImages];
+  pendingImages=[];renderPreviews();
+  input.value='';
+  document.getElementById('inputPlaceholder').style.opacity='1';
+  input.style.height='auto';btn.disabled=true;
+  stopQuotaTimer();
+  const isFirstMsg=history.length===0;
+  const msgTime=formatTime();
+
+  // monta HTML da msg do user com imagens — usa data URI pra persistir
+  let userHtml='';
+  if(imgs.length>0){
+    userHtml=`<div class="msg-imgs">${imgs.map(i=>`<img src="data:${i.mime};base64,${i.data}" alt="imagem">`).join('')}</div>`;
+  }
+  userHtml+=escapeHtml(msg);
+  appendMsg('user',userHtml,msgTime);
+  history.push({role:'user',content:msg||'Analise esta imagem.',images:imgs.length>0?imgs:undefined,time:msgTime});
+  showThinking();
+
+  try{
+    const reply=await callAI(history, smartTokens(), SYSTEM+'\n\n═══ NÍVEL DE RESPOSTA ATUAL ═══\n'+POWER_STYLE[power]);
+    removeThinking();
+    const replyTime=formatTime();
+    history.push({role:'assistant',content:reply,time:replyTime});
+    appendMsg('ai',formatMsg(reply),replyTime);
+    incMsgCount();updateLimitUI();
+    // detecta pedido de mudança de título
+    if(!detectTitleChange(msg,reply)){
+      maybeUpdateTitle(history.length, msg, history);
+    }
+    saveCurrentChat();renderSidebar();
+  }catch(e){
+    removeThinking();
+    history.pop();
+    let friendly='⚠️ Erro de conexão. Verifica a internet e tenta de novo!';
+    if(e.message==='QUOTA'){
+      const secs=e.waitSecs||60;
+      friendly=`⏳ Cota da API atingida. Tempo mínimo recomendado antes de tentar novamente está abaixo.`;
+      startQuotaTimer(secs);
+    } else if(e.message==='KEY_INVALID'){
+      friendly='🔑 Chave inválida ou sem permissão. Vai em ⚙️ e verifica sua chave API.';
+    } else if(e.message==='PERMISSION_DENIED'){
+      friendly='🚫 Permissão negada. Sua chave pode não ter acesso a este modelo.';
+    } else if(e.message==='OVERLOADED'){
+      friendly='😵 Servidor do Gemini sobrecarregado. Aguarda uns segundos e tenta de novo!';
+    } else if(e.message==='EMPTY_RESPONSE'){
+      friendly='🤔 A IA retornou uma resposta vazia. Tenta reformular a pergunta!';
+    }
+    appendMsg('ai',friendly);
+  }
+  btn.disabled=false;input.focus();
+}
+function sendQuick(text){switchTab('chat');send(text);}
+input.addEventListener('input',()=>{
+  input.style.height='auto';input.style.height=Math.min(input.scrollHeight,110)+'px';
+  document.getElementById('inputPlaceholder').style.opacity=input.value.length>0?'0':'1';
+});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+
+// ─── GERAR IMAGEM ───
+async function generateImage(isVariation){
+  const rawPrompt=document.getElementById('imgPrompt').value.trim();
+  if(!rawPrompt&&!isVariation)return;
+  const prompt=isVariation&&lastPrompt?lastPrompt:rawPrompt;
+  if(!prompt)return;
+  lastPrompt=prompt;
+  const btn2=document.getElementById('genImgBtn'),varB=document.getElementById('varBtn'),status=document.getElementById('genStatus');
+  btn2.disabled=true;varB.disabled=true;status.textContent='gerando...';
+  const loadId='imgload_'+Date.now(),gallery=document.getElementById('imgGallery');
+  const loader=document.createElement('div');loader.className='img-generating';loader.id=loadId;
+  const styleLabel=document.querySelector('.style-chip.active')?.textContent||imgStyle;
+  const qualLabel=document.querySelector('.qual-btn.active')?.textContent||imgQuality;
+  loader.innerHTML=`<div class="spin">🍌</div><div class="gen-label">gerando · ${styleLabel} · ${qualLabel}</div><div class="gen-progress"><div class="gen-progress-bar"></div></div>`;
+  gallery.prepend(loader);
+  const styleInstructions=STYLE_PROMPTS[imgStyle]||STYLE_PROMPTS.realista;
+  const anatomyHint=getAnatomyHint(prompt);
+  const SVG_SYSTEM=`Você é um artista SVG profissional. MISSÃO: criar SVGs de altíssima qualidade representando EXATAMENTE o sujeito pedido.
+ESTILO: ${styleInstructions}
+REGRAS: 1.Responda APENAS SVG puro. 2.Comece com <svg termine com </svg>. 3.viewBox="0 0 600 600" width="600" height="600". 4.Sujeito ocupa 65-80% do canvas.${anatomyHint} 5.Use gradientes, filtros blur/glow, clipPath, curvas Bezier. 6.Fundo coerente com o sujeito.${isVariation?'\nVARIAÇÃO: mesmo sujeito, pose/ângulo diferente.':''}
+PROIBIDO: abstrações ou formas não relacionadas ao sujeito.`;
+  try{
+    const tokens=QUALITY_TOKENS[imgQuality]||3000;
+    const userMsg=isVariation?`VARIAÇÃO de "${prompt}" no estilo ${imgStyle}.`:`Desenhe "${prompt}" no estilo ${imgStyle}. Seja extremamente detalhado.`;
+    const svg=await callAI([{role:'user',content:userMsg}],tokens,SVG_SYSTEM);
+    document.getElementById(loadId)?.remove();
+    let svgClean=svg.replace(/```[\w]*\n?/g,'').replace(/```/g,'').trim();
+    const svgStart=svgClean.indexOf('<svg');if(svgStart>0)svgClean=svgClean.slice(svgStart);
+    if(svgClean.includes('<svg')){
+      lastSvg=svgClean;
+      const card=document.createElement('div');card.className='img-card';
+      card.innerHTML=`<div class="img-card-svg">${svgClean}</div><div class="img-card-footer"><div><div class="img-cap">${escapeHtml(prompt.slice(0,70))}</div><div class="img-style-tag">${styleLabel} · ${qualLabel}</div></div><div class="img-card-actions"><button class="img-action-btn" onclick="reusePrompt('${escapeHtml(prompt.replace(/'/g,"\\'"))}')">🔁 reuso</button><button class="img-action-btn" onclick="downloadSvg(this)">💾 salvar</button></div></div>`;
+      gallery.prepend(card);status.textContent='✓ criada!';varB.disabled=false;
+    }else throw new Error('SVG inválido');
+  }catch(e){
+    document.getElementById(loadId)?.remove();status.textContent='⚠️ erro';
+    const errCard=document.createElement('div');errCard.className='img-card';
+    errCard.innerHTML=`<div style="padding:24px;text-align:center;color:var(--muted);font-size:12px;font-family:'Space Mono',monospace">⚠️ ${escapeHtml(e.message)}</div>`;
+    gallery.prepend(errCard);
+  }
+  btn2.disabled=false;setTimeout(()=>status.textContent='',3000);
+}
+function reusePrompt(p){document.getElementById('imgPrompt').value=p;document.getElementById('imgPrompt').focus();}
+function downloadSvg(btn){const svgEl=btn.closest('.img-card').querySelector('svg');if(!svgEl)return;const blob=new Blob([svgEl.outerHTML],{type:'image/svg+xml'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nano-banana-img-'+Date.now()+'.svg';a.click();}
+document.getElementById('imgPrompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();generateImage(false);}});
+
+// ─── ESTRUTURAS ───
+const STRUCTS={'unity-fps':`Monta a estrutura completa de um projeto Unity FPS/Battle Royale em C#. Inclui: organização de pastas (Scripts/Player, Scripts/Weapons, Scripts/Network, Scripts/UI, Scripts/GameManager), código base de cada script principal com namespace BattleRoyale.Core, PlayerController completo com movimento, sprint, pulo, câmera. WeaponSystem com raycast e dano. GameManager com states. UIManager. Comentários em português.`,'godot-multiplayer':`Monta a estrutura completa de um projeto Godot 4 multiplayer em GDScript estilo Free Fire. Inclui: organização de pastas, Player.gd completo, Weapon.gd com raycast, HUD.gd, NetworkManager.gd com MultiplayerAPI, LobbyScene. Comentários em português.`,'web-game':`Monta a estrutura completa de um jogo web com Three.js/HTML5. index.html, style.css, src/main.js, GameLoop.js, Player.js, Scene.js, InputManager.js, HUD.js. Código base funcional com comentários em português.`,'node-backend':`Monta a estrutura completa de um backend Node.js + Express para jogo multiplayer. server.js, routes/, controllers/, middleware/, models/, config/db.js, utils/. WebSocket com socket.io. Código base com comentários em português.`,'python-bot':`Monta a estrutura completa de um bot/script Python. main.py, config.py, utils/helpers.py, handlers/message_handler.py, data/storage.py, requirements.txt. Código modular com comentários em português.`,'custom':null};
+async function buildStructure(type){
+  switchTab('chat');
+  if(type==='custom'){const p=window.prompt('Descreve seu projeto:');if(!p)return;send(`Monta a estrutura completa de projeto para: ${p}. Inclui organização de pastas, lista de arquivos e código base de cada arquivo principal, com comentários em português.`);return;}
+  send(STRUCTS[type]);
+}
+</script>
+</body>
+</html>
